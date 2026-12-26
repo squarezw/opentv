@@ -1,3 +1,4 @@
+import { generateOlares, isOlaresRouter, probeOlares } from './olares.ts';
 import { detectLocalVideoEngine, parseLocalVideoNotes, type LocalVideoEngine } from '../../shared/local-video-engine.ts';
 import { h3ReferenceImages, probeH3cWeights, readH3Output, resolveH3cExecutable, writeH3Input } from './h3-cli.ts';
 import { checkLocalImageEndpoint, LocalImageError, localImageFetch } from './local-image.ts';
@@ -187,6 +188,7 @@ export async function testLocalVideoConnection(
   const modelCount = listLocalVideoModels(provider).length;
 
   try {
+    if (isOlaresRouter(provider.baseUrl)) return await probeOlares(provider, startedAt, signal);
     if (engine === 'h3c') {
       const { bin, modelDir } = resolveH3cPaths(provider.baseUrl, provider.notes);
       if (bin === bundledH3) {
@@ -231,11 +233,8 @@ export async function testLocalVideoConnection(
         signal: withTimeout(signal, 5_000),
       });
       if (!res.ok) {
-        return {
-          ok: false,
-          message: `SGLang endpoint returned HTTP ${res.status}${targetSuffix}`,
-          latencyMs: Date.now() - startedAt,
-        };
+        const message = `SGLang endpoint returned HTTP ${res.status}${targetSuffix}`;
+        return { ok: false, message, latencyMs: Date.now() - startedAt };
       }
       const remoteCount = await localModelCount(res);
       return {
@@ -248,8 +247,7 @@ export async function testLocalVideoConnection(
 
     // FreeVideo / ComfyUI
     const res = await fetch(`${baseUrl}/system_stats`, {
-      method: 'GET',
-      headers: buildAuthHeaders(provider.apiKey, { Accept: 'application/json' }),
+      method: 'GET', headers: buildAuthHeaders(provider.apiKey, { Accept: 'application/json' }),
       signal: withTimeout(signal, 5_000),
     });
     if (!res.ok) {
@@ -836,6 +834,7 @@ export async function generateLocalVideo(
   env?: NodeJS.ProcessEnv,
 ): Promise<LocalGenerationResult> {
   opts.signal?.throwIfAborted();
+  if (isOlaresRouter(opts.baseUrl)) return generateOlares(opts, 'video', resolveInputMedia);
   const engine = detectLocalVideoEngine({ baseUrl: opts.baseUrl, notes: opts.notes });
   if (engine === 'h3c') {
     const release = await reserveH3('use');
@@ -941,6 +940,7 @@ export async function preflightLocalImage(
 export async function generateLocalImage(
   opts: LocalImageGenerationOptions, env?: NodeJS.ProcessEnv,
 ): Promise<LocalGenerationResult> {
+  if (isOlaresRouter(opts.baseUrl)) return generateOlares(opts, 'image', resolveInputMedia);
   const engine = detectLocalVideoEngine(opts);
   const { width, height } = computeDimensions(opts.aspectRatio, opts.resolution, engine === 'tela' ? 32 : 16);
   const references = opts.referenceImages ?? [];

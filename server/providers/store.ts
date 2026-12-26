@@ -1,3 +1,4 @@
+import { isOlaresRouter, olaresCatalog } from './olares.ts';
 import { videoUpscaleProtocol } from '../../shared/video-upscale.ts';
 import { runwayModel, runwayVideoModel, runwayProviderId, runwayUrl, usesRunway } from '../../shared/runway.ts';
 import type { ProviderGatewayLike } from '../workflows/executor.ts';
@@ -1424,8 +1425,7 @@ export class ProviderService {
         if (p.kind === 'atlascloud') {
           const models = await fetchAtlasCloudModels({
             onCatalogFailure: reportFailure,
-            baseUrl: p.baseUrl,
-            apiKey: p.apiKey,
+            baseUrl: p.baseUrl, apiKey: p.apiKey,
             forceRefresh: opts.refresh,
             signal: opts.signal && AbortSignal.any([opts.signal, AbortSignal.timeout(15_000)]),
           }).catch(() => { opts.signal?.throwIfAborted(); return CURATED_MODELS; });
@@ -1435,8 +1435,7 @@ export class ProviderService {
           const models = await listCompatibleModels({
             onCatalogFailure: reportFailure,
             providerId: p.id,
-            baseUrl: p.baseUrl,
-            apiKey: p.apiKey,
+            baseUrl: p.baseUrl, apiKey: p.apiKey,
             customModels: p.customModels, defaultVideoModel: p.defaultVideoModel,
             retry: opts.retry === 'manual' && opts.retryProvider && opts.retryProvider !== p.id ? 'automatic' : opts.retry,
             forceRefresh: opts.refresh,
@@ -1452,6 +1451,7 @@ export class ProviderService {
         }
         if (p.kind === 'local-video') {
           if (opts.modality === 'text' || opts.modality === 'audio') return [];
+          if (isOlaresRouter(p.baseUrl)) return olaresCatalog(p, opts.signal, reportFailure);
           return listLocalVideoModels(p);
         }
         return [];

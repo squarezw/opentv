@@ -1,3 +1,4 @@
+import { isOlaresRouter } from './olares.ts';
 import { generationStep } from '../generation-tracking.ts';
 import { hasReferenceMedia, referenceProtocol } from '../../shared/video-references.ts';
 import { NodeValidationError, validationMessage } from '../../shared/node-validation.ts';
@@ -54,6 +55,7 @@ export interface VideoGenerationRequest {
 }
 
 export function assertVideoReferenceCount(provider: ProviderConfig, mode: string | undefined, count: number) {
+  if (provider.kind === 'local-video' && isOlaresRouter(provider.baseUrl)) return;
   if (mode !== 'reference-to-video' || count <= 1) return;
   const engine = provider.kind === 'local-video' ? detectLocalVideoEngine(provider) : undefined;
   if (provider.kind === 'fal' || provider.kind === 'wavespeed' || engine === 'sglang' || engine === 'comfyui' || engine === 'freevideo') {

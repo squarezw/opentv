@@ -1,3 +1,4 @@
+import { isOlaresRouter } from './olares.ts';
 import type { LocalH3DoctorReport, ProviderConfig } from '../../shared/types.ts';
 import { buildH3NcnnConnectMeta } from './h3-ncnn.ts';
 import {
@@ -95,15 +96,16 @@ export async function connectLocalH3Provider(
     return { ok: false, status: 503, unavailable: true };
   }
 
+  const router = isHttpEngine && isOlaresRouter(baseUrl);
   const provider = await providers.upsertProvider({
     id: 'local-minimax-h3',
     kind: 'local-video',
-    name: 'Local MiniMax H3 (Free)',
+    name: router ? 'Olares Router' : 'Local MiniMax H3 (Free)',
     enabled: true,
     baseUrl,
     ...(trimmedApiKey ? { apiKey: trimmedApiKey } : {}),
-    defaultVideoModel: 'local/minimax-h3-fl2va',
-    defaultImageModel: isHttpEngine ? 'local/minimax-h3-image' : '',
+    defaultVideoModel: router ? '' : 'local/minimax-h3-fl2va',
+    defaultImageModel: isHttpEngine && !router ? 'local/minimax-h3-image' : '',
     notes: ncnnMeta?.notes ?? `engine=${engine}`,
   });
 

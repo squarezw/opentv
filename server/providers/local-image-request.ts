@@ -1,3 +1,4 @@
+import { isOlaresRouter } from './olares.ts';
 import type { ProviderConfig } from '../../shared/types.ts';
 import type { NodeModelValidationContext } from '../workflows/execution-provider.ts';
 import type { ImageGenerationRequest } from './store.ts';
@@ -7,14 +8,14 @@ export async function prepareLocalImageRequest(
   provider: ProviderConfig, model: string, req: ImageGenerationRequest, references: ImageGenerationRequest['referenceImages'],
 ): Promise<LocalImageGenerationOptions> {
   const direct = req.referenceImages?.length ?? 0;
-  const workflow = await prepareLocalImageWorkflow(provider, direct, (references?.length ?? 0) - direct, req.signal);
+  const workflow = isOlaresRouter(provider.baseUrl) ? undefined : await prepareLocalImageWorkflow(provider, direct, (references?.length ?? 0) - direct, req.signal);
   return {
     workflow, model,
     baseUrl: provider.baseUrl, apiKey: provider.apiKey, notes: provider.notes,
     prompt: req.prompt, negativePrompt: req.negativePrompt,
     aspectRatio: req.aspectRatio, resolution: req.resolution,
     seed: localSeed(req.extraParams?.seed),
-    referenceImages: references?.slice(0, workflow.referenceCount), signal: req.signal,
+    referenceImages: references?.slice(0, workflow?.referenceCount), signal: req.signal,
     beforeDispatch: req.beforeDispatch, onProgress: req.onProgress,
   };
 }
